@@ -2,10 +2,11 @@ package com.nsergiodev.calckmarket.features.home.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.nsergiodev.calckmarket.features.home.data.repository.HomeRepositoryImpl
 import com.nsergiodev.calckmarket.features.home.domain.model.Buy
 import com.nsergiodev.calckmarket.features.home.domain.usecase.DeleteBuyUseCase
+import com.nsergiodev.calckmarket.features.home.domain.usecase.DiscardInProgressBuyUseCase
 import com.nsergiodev.calckmarket.features.home.domain.usecase.GetBuysUseCase
+import com.nsergiodev.calckmarket.features.home.domain.usecase.GetInProgressBuyUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -15,8 +16,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class HomeViewModel(
-    private val getBuysUseCase: GetBuysUseCase = GetBuysUseCase(HomeRepositoryImpl()),
-    private val deleteBuyUseCase: DeleteBuyUseCase = DeleteBuyUseCase(HomeRepositoryImpl())
+    private val getBuysUseCase: GetBuysUseCase,
+    private val getInProgressBuyUseCase: GetInProgressBuyUseCase,
+    private val discardInProgressBuyUseCase: DiscardInProgressBuyUseCase,
+    private val deleteBuyUseCase: DeleteBuyUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
@@ -24,6 +27,7 @@ class HomeViewModel(
 
     init {
         observeBuys()
+        observeInProgressBuy()
     }
 
     private fun observeBuys() {
@@ -47,13 +51,71 @@ class HomeViewModel(
             .launchIn(viewModelScope)
     }
 
-    fun onSelectBuy(buy: Buy?) {
-        _uiState.update { it.copy(selectedBuyForDetails = buy) }
+    private fun observeInProgressBuy() {
+        getInProgressBuyUseCase()
+            .onEach { draftBuy ->
+                _uiState.update { it.copy(inProgressBuy = draftBuy) }
+            }
+            .launchIn(viewModelScope)
     }
 
-    fun onDeleteBuy(id: String) {
-        viewModelScope.launch {
-            deleteBuyUseCase(id)
+    fun onNewPurchaseClicked(onNavigateToNew: () -> Unit) {
+        if (_uiState.value.inProgressBuy != null) {
+            _uiState.update { it.copy(showDraftChoiceDialog = true) }
+        } else {
+            onNavigateToNew()
         }
+    }
+
+    fun onDismissDraftDialog() {
+        _uiState.update { it.copy(showDraftChoiceDialog = false) }
+    }
+
+    fun onDiscardDraftAndStartNew(onNavigateToNew: () -> Unit) {
+        viewModelScope.launch {
+            discardInProgressBuyUseCase()
+            _uiState.update { it.copy(showDraftChoiceDialog = false) }
+            onNavigateToNew()
+        }
+    }
+
+    fun onRequestDiscardDraft() {
+        _uiState.update { it.copy(showDiscardDraftDialog = true) }
+    }
+
+    fun onConfirmDiscardDraft() {
+        viewModelScope.launch {
+            discardInProgressBuyUseCase()
+            _uiState.update {
+                it.copy(
+                    showDiscardDraftDialog = false,
+                    showDraftChoiceDialog = false
+                )
+            }
+        }
+    }
+
+    fun onDismissDiscardDraftDialog() {
+        _uiState.update { it.copy(showDiscardDraftDialog = false) }
+    }
+
+    fun onRequestDeleteBuy(buy: Buy) {
+        _uiState.update { it.copy(buyToDelete = buy) }
+    }
+
+    fun onConfirmDeleteBuy() {
+        val buy = _uiState.value.buyToDelete ?: return
+        viewModelScope.launch {
+            deleteBuyUseCase(buy.id)
+            _uiState.update { it.copy(buyToDelete = null) }
+        }
+    }
+
+    fun onDismissDeleteBuyDialog() {
+        _uiState.update { it.copy(buyToDelete = null) }
+    }
+
+    fun onSelectBuy(buy: Buy?) {
+        _uiState.update { it.copy(selectedBuyForDetails = buy) }
     }
 }

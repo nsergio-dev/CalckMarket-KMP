@@ -48,6 +48,8 @@ fun ProductInputForm(
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
     val nameFocusRequester = remember { FocusRequester() }
+    val priceFocusRequester = remember { FocusRequester() }
+    val quantityFocusRequester = remember { FocusRequester() }
 
     var name by remember { mutableStateOf("") }
     var rawPrice by remember { mutableStateOf("") }
@@ -65,6 +67,24 @@ fun ProductInputForm(
     }
     val subtotalPreview by remember {
         derivedStateOf { numericPrice * numericQuantity }
+    }
+
+    val submitProduct = {
+        val validName = name.isNotBlank()
+        val validPrice = numericPrice > 0.0
+        val validQty = numericQuantity > 0.0
+
+        isNameError = !validName
+        isPriceError = !validPrice
+        isQuantityError = !validQty
+
+        if (validName && validPrice && validQty) {
+            onAddProduct(name, numericPrice, numericQuantity)
+            name = ""
+            rawPrice = ""
+            rawQuantity = "1"
+            nameFocusRequester.requestFocus()
+        }
     }
 
     Card(
@@ -108,6 +128,9 @@ fun ProductInputForm(
                     capitalization = KeyboardCapitalization.Sentences,
                     imeAction = ImeAction.Next
                 ),
+                keyboardActions = KeyboardActions(
+                    onNext = { priceFocusRequester.requestFocus() }
+                ),
                 modifier = Modifier
                     .fillMaxWidth()
                     .focusRequester(nameFocusRequester)
@@ -142,7 +165,12 @@ fun ProductInputForm(
                         keyboardType = KeyboardType.Number,
                         imeAction = ImeAction.Next
                     ),
-                    modifier = Modifier.weight(1.2f)
+                    keyboardActions = KeyboardActions(
+                        onNext = { quantityFocusRequester.requestFocus() }
+                    ),
+                    modifier = Modifier
+                        .weight(1.2f)
+                        .focusRequester(priceFocusRequester)
                 )
 
                 // Quantity Input
@@ -167,11 +195,12 @@ fun ProductInputForm(
                     ),
                     keyboardActions = KeyboardActions(
                         onDone = {
-                            keyboardController?.hide()
-                            focusManager.clearFocus()
+                            submitProduct()
                         }
                     ),
-                    modifier = Modifier.weight(0.8f)
+                    modifier = Modifier
+                        .weight(0.8f)
+                        .focusRequester(quantityFocusRequester)
                 )
             }
 
@@ -199,23 +228,7 @@ fun ProductInputForm(
             Spacer(modifier = Modifier.height(14.dp))
 
             Button(
-                onClick = {
-                    val validName = name.isNotBlank()
-                    val validPrice = numericPrice > 0.0
-                    val validQty = numericQuantity > 0.0
-
-                    isNameError = !validName
-                    isPriceError = !validPrice
-                    isQuantityError = !validQty
-
-                    if (validName && validPrice && validQty) {
-                        onAddProduct(name, numericPrice, numericQuantity)
-                        name = ""
-                        rawPrice = ""
-                        rawQuantity = "1"
-                        nameFocusRequester.requestFocus()
-                    }
-                },
+                onClick = submitProduct,
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {

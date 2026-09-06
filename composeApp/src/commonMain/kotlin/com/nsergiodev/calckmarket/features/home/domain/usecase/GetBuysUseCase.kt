@@ -7,5 +7,5 @@ import kotlinx.coroutines.flow.Flow
 class GetBuysUseCase(
     private val repository: HomeRepository
 ) {
-    operator fun invoke(): Flow<List<Buy>> = repository.getBuys()
+    operator fun invoke(): Flow<List<Buy>> = repository.getCompletedBuys()
 }

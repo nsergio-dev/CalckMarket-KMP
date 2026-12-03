@@ -1,5 +1,11 @@
 package com.nsergiodev.calckmarket.features.addproduct.presentation.screen
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -90,7 +96,11 @@ fun AddProductScreen(
             )
         },
         bottomBar = {
-            if (uiState.products.isNotEmpty()) {
+            AnimatedVisibility(
+                visible = uiState.products.isNotEmpty(),
+                enter = slideInVertically(initialOffsetY = { it }) + fadeIn(tween(200)),
+                exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(tween(150))
+            ) {
                 ShoppingBottomBar(
                     totalAmount = uiState.totalAmount,
                     itemCount = uiState.totalItems,

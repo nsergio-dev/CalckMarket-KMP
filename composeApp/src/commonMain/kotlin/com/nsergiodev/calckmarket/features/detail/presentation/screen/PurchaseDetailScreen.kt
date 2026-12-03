@@ -1,5 +1,12 @@
 package com.nsergiodev.calckmarket.features.detail.presentation.screen
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +27,6 @@ import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -90,7 +96,11 @@ fun PurchaseDetailScreen(
             )
         },
         bottomBar = {
-            if (buy != null) {
+            AnimatedVisibility(
+                visible = buy != null,
+                enter = slideInVertically(initialOffsetY = { it }) + fadeIn(tween(200)),
+                exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(tween(150))
+            ) {
                 PurchaseSummaryBottomBar(
                     onSaveTemplate = { viewModel.onSaveTemplate() },
                     onSharePdf = { viewModel.onSharePdf() },
@@ -99,68 +109,77 @@ fun PurchaseDetailScreen(
             }
         }
     ) { innerPadding ->
-        if (uiState.isLoading) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator()
-            }
-        } else if (buy == null) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("No se encontró la información de la compra.")
-            }
-        } else {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
-                contentPadding = PaddingValues(
-                    start = 16.dp,
-                    end = 16.dp,
-                    top = 16.dp,
-                    bottom = 20.dp
-                ),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                item {
-                    MarketSummaryCard(
-                        marketName = buy.marketName,
-                        dateText = buy.formattedDate,
-                        marketType = buy.marketType
+        Crossfade(
+            targetState = uiState.isLoading to buy,
+            animationSpec = tween(180),
+            label = "purchaseDetailContent"
+        ) { (isLoading, currentBuy) ->
+            when {
+                isLoading -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding)
                     )
                 }
 
-                item {
-                    PaymentSummaryCard(
-                        total = buy.totalAmount,
-                        paid = buy.paidAmount,
-                        difference = buy.differenceAmount
-                    )
+                currentBuy == null -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("No se encontró la información de la compra.")
+                    }
                 }
 
-                item {
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "Productos comprados (${buy.productCount})",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-                }
+                else -> {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding),
+                        contentPadding = PaddingValues(
+                            start = 16.dp,
+                            end = 16.dp,
+                            top = 16.dp,
+                            bottom = 20.dp
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        item {
+                            MarketSummaryCard(
+                                marketName = currentBuy.marketName,
+                                dateText = currentBuy.formattedDate,
+                                marketType = currentBuy.marketType
+                            )
+                        }
 
-                items(
-                    items = buy.products,
-                    key = { it.id }
-                ) { product ->
-                    SummaryProductCard(product = product)
+                        item {
+                            PaymentSummaryCard(
+                                total = currentBuy.totalAmount,
+                                paid = currentBuy.paidAmount,
+                                difference = currentBuy.differenceAmount
+                            )
+                        }
+
+                        item {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "Productos comprados (${currentBuy.productCount})",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onBackground
+                            )
+                        }
+
+                        items(
+                            items = currentBuy.products,
+                            key = { it.id }
+                        ) { product ->
+                            SummaryProductCard(product = product)
+                        }
+                    }
                 }
             }
         }

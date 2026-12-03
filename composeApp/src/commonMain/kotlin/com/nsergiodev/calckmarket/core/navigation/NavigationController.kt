@@ -15,7 +15,11 @@ fun NavigationController() {
 
     NavHost(
         navController = navController,
-        startDestination = Screens.Home
+        startDestination = Screens.Home,
+        enterTransition = { targetState.destination.screenTransition().enterTransition() },
+        exitTransition = { targetState.destination.screenTransition().exitTransition() },
+        popEnterTransition = { initialState.destination.screenTransition().popEnterTransition() },
+        popExitTransition = { initialState.destination.screenTransition().popExitTransition() }
     ) {
         composable<Screens.Home> {
             HomeScreen(

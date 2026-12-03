@@ -8,5 +8,6 @@ data class Product(
     val name: String,
     val price: Double,
     val quantity: Double,
-    val total: Double = price * quantity
+    val total: Double = price * quantity,
+    val isChecked: Boolean = true
 )

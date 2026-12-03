@@ -13,7 +13,8 @@ fun BuyWithProducts.toDomain(): Buy {
         dateEpochMillis = buy.dateEpochMillis,
         products = products.map { it.toDomain() },
         paidAmount = buy.paidAmount,
-        isCompleted = buy.isCompleted
+        isCompleted = buy.isCompleted,
+        sourceTemplateId = buy.sourceTemplateId
     )
 }
 
@@ -23,7 +24,8 @@ fun ProductEntity.toDomain(): Product {
         name = name,
         price = price,
         quantity = quantity,
-        total = total
+        total = total,
+        isChecked = isChecked
     )
 }
 
@@ -33,7 +35,8 @@ fun Buy.toEntity(): Pair<BuyEntity, List<ProductEntity>> {
         marketName = marketName,
         dateEpochMillis = dateEpochMillis,
         paidAmount = paidAmount,
-        isCompleted = isCompleted
+        isCompleted = isCompleted,
+        sourceTemplateId = sourceTemplateId
     )
 
     val productEntities = products.map { product ->
@@ -43,7 +46,8 @@ fun Buy.toEntity(): Pair<BuyEntity, List<ProductEntity>> {
             name = product.name,
             price = product.price,
             quantity = product.quantity,
-            total = product.total
+            total = product.total,
+            isChecked = product.isChecked
         )
     }
 

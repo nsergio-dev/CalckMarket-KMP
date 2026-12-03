@@ -9,6 +9,12 @@ sealed class Screens {
     data object Home : Screens()
 
     @Serializable
+    data object Templates : Screens()
+
+    @Serializable
+    data class TemplateEditor(val templateId: String? = null) : Screens()
+
+    @Serializable
     data object AddProductScreen : Screens()
 
     @Serializable

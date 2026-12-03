@@ -23,5 +23,6 @@ data class ProductEntity(
     val name: String,
     val price: Double,
     val quantity: Double,
-    val total: Double
+    val total: Double,
+    val isChecked: Boolean = true
 )

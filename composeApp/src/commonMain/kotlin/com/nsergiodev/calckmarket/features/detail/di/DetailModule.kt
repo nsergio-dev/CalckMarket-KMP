@@ -11,7 +11,8 @@ val detailModule = module {
     viewModel { params ->
         PurchaseDetailViewModel(
             buyId = params.get(),
-            getBuyDetailUseCase = get()
+            getBuyDetailUseCase = get(),
+            saveBuyAsTemplateUseCase = get()
         )
     }
 }

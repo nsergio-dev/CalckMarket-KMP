@@ -12,5 +12,7 @@ data class HomeUiState(
     val selectedBuyForDetails: Buy? = null,
     val showDraftChoiceDialog: Boolean = false,
     val buyToDelete: Buy? = null,
+    val buyToSaveAsTemplate: Buy? = null,
+    val showTemplateSavedMessage: Boolean = false,
     val showDiscardDraftDialog: Boolean = false
 )

@@ -21,6 +21,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -57,7 +58,10 @@ fun PayDifferenceBottomSheet(
     show: Boolean,
     total: Double,
     onDismiss: () -> Unit,
-    onConfirm: (paid: Double) -> Unit
+    onConfirm: (paid: Double) -> Unit,
+    showUpdateTemplateOption: Boolean = false,
+    updateTemplateChecked: Boolean = false,
+    onUpdateTemplateChanged: (Boolean) -> Unit = {}
 ) {
     if (!show) return
 
@@ -116,6 +120,34 @@ fun PayDifferenceBottomSheet(
             DifferenceSection(
                 differenceUi = differenceUi
             )
+
+            if (showUpdateTemplateOption) {
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                        Text(
+                            text = "Actualizar plantilla",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = "Guardar precios y productos actualizados en la plantilla original",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = updateTemplateChecked,
+                        onCheckedChange = onUpdateTemplateChanged
+                    )
+                }
+            }
 
             Spacer(modifier = Modifier.height(6.dp))
 

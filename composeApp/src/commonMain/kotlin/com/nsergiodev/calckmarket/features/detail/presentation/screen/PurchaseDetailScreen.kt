@@ -52,6 +52,7 @@ import com.nsergiodev.calckmarket.features.detail.presentation.component.MarketS
 import com.nsergiodev.calckmarket.features.detail.presentation.component.PaymentSummaryCard
 import com.nsergiodev.calckmarket.features.detail.presentation.component.SummaryProductCard
 import com.nsergiodev.calckmarket.features.detail.presentation.viewmodel.PurchaseDetailViewModel
+import com.nsergiodev.calckmarket.features.templates.presentation.component.SaveAsTemplateDialog
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -182,6 +183,16 @@ fun PurchaseDetailScreen(
                     }
                 }
             }
+        }
+
+        if (uiState.showSaveTemplateDialog && buy != null) {
+            SaveAsTemplateDialog(
+                buy = buy,
+                onConfirm = { name, tag, description ->
+                    viewModel.onConfirmSaveTemplate(name, tag, description)
+                },
+                onDismiss = viewModel::onDismissSaveTemplateDialog
+            )
         }
 
         if (uiState.showTemplateSavedMessage) {

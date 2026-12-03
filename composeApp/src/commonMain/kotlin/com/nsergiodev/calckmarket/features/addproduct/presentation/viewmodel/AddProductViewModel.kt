@@ -9,6 +9,7 @@ import com.nsergiodev.calckmarket.features.addproduct.domain.usecase.DiscardDraf
 import com.nsergiodev.calckmarket.features.addproduct.domain.usecase.GetDraftBuyUseCase
 import com.nsergiodev.calckmarket.features.addproduct.domain.usecase.SaveBuyUseCase
 import com.nsergiodev.calckmarket.features.home.domain.model.Buy
+import com.nsergiodev.calckmarket.features.templates.domain.usecase.SyncTemplateFromPurchaseUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,7 +20,8 @@ import kotlinx.coroutines.launch
 class AddProductViewModel(
     private val saveBuyUseCase: SaveBuyUseCase,
     private val getDraftBuyUseCase: GetDraftBuyUseCase,
-    private val discardDraftBuyUseCase: DiscardDraftBuyUseCase
+    private val discardDraftBuyUseCase: DiscardDraftBuyUseCase,
+    private val syncTemplateFromPurchaseUseCase: SyncTemplateFromPurchaseUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
@@ -31,6 +33,12 @@ class AddProductViewModel(
         loadExistingDraftIfAny()
     }
 
+    private fun List<Product>.checkedTotal(): Double =
+        filter { it.isChecked }.sumOf { it.total }
+
+    private fun List<Product>.checkedCount(): Int =
+        count { it.isChecked }
+
     private fun loadExistingDraftIfAny() {
         viewModelScope.launch {
             val existingDraft = getDraftBuyUseCase().firstOrNull()
@@ -38,11 +46,12 @@ class AddProductViewModel(
                 _uiState.update {
                     it.copy(
                         draftId = existingDraft.id,
+                        sourceTemplateId = existingDraft.sourceTemplateId,
                         marketName = existingDraft.marketName,
                         selectedMarketType = existingDraft.marketType,
                         products = existingDraft.products,
-                        totalAmount = existingDraft.totalAmount,
-                        totalItems = existingDraft.productCount
+                        totalAmount = existingDraft.products.checkedTotal(),
+                        totalItems = existingDraft.products.checkedCount()
                     )
                 }
             }
@@ -57,7 +66,8 @@ class AddProductViewModel(
             dateEpochMillis = getCurrentEpochMillis(),
             products = current.products,
             paidAmount = 0.0,
-            isCompleted = false
+            isCompleted = false,
+            sourceTemplateId = current.sourceTemplateId
         )
         viewModelScope.launch {
             saveBuyUseCase(draftBuy)
@@ -83,15 +93,32 @@ class AddProductViewModel(
             name = name.trim(),
             price = price,
             quantity = quantity,
-            total = price * quantity
+            total = price * quantity,
+            isChecked = true
         )
 
         _uiState.update { current ->
             val updatedProducts = listOf(newProduct) + current.products
             current.copy(
                 products = updatedProducts,
-                totalAmount = updatedProducts.sumOf { it.total },
-                totalItems = updatedProducts.size
+                totalAmount = updatedProducts.checkedTotal(),
+                totalItems = updatedProducts.checkedCount()
+            )
+        }
+        autoSaveDraft()
+    }
+
+    fun onToggleProductChecked(productId: String) {
+        _uiState.update { current ->
+            val updated = current.products.map { product ->
+                if (product.id == productId) {
+                    product.copy(isChecked = !product.isChecked)
+                } else product
+            }
+            current.copy(
+                products = updated,
+                totalAmount = updated.checkedTotal(),
+                totalItems = updated.checkedCount()
             )
         }
         autoSaveDraft()
@@ -107,7 +134,8 @@ class AddProductViewModel(
             }
             current.copy(
                 products = updated,
-                totalAmount = updated.sumOf { it.total }
+                totalAmount = updated.checkedTotal(),
+                totalItems = updated.checkedCount()
             )
         }
         autoSaveDraft()
@@ -124,8 +152,8 @@ class AddProductViewModel(
             }
             current.copy(
                 products = updated,
-                totalAmount = updated.sumOf { it.total },
-                totalItems = updated.size
+                totalAmount = updated.checkedTotal(),
+                totalItems = updated.checkedCount()
             )
         }
         autoSaveDraft()
@@ -140,7 +168,8 @@ class AddProductViewModel(
             }
             current.copy(
                 products = updated,
-                totalAmount = updated.sumOf { it.total },
+                totalAmount = updated.checkedTotal(),
+                totalItems = updated.checkedCount(),
                 editingProduct = null
             )
         }
@@ -152,8 +181,8 @@ class AddProductViewModel(
             val updated = current.products.filter { it.id != productId }
             current.copy(
                 products = updated,
-                totalAmount = updated.sumOf { it.total },
-                totalItems = updated.size
+                totalAmount = updated.checkedTotal(),
+                totalItems = updated.checkedCount()
             )
         }
         autoSaveDraft()
@@ -163,8 +192,16 @@ class AddProductViewModel(
         _uiState.update { it.copy(editingProduct = product) }
     }
 
+    fun onUpdateSourceTemplateChanged(enabled: Boolean) {
+        _uiState.update { it.copy(updateSourceTemplate = enabled) }
+    }
+
+    fun onSortOrderSelected(sortOrder: ProductSortOrder) {
+        _uiState.update { it.copy(sortOrder = sortOrder) }
+    }
+
     fun onShowPayDifferenceSheet(show: Boolean) {
-        if (show && _uiState.value.products.isEmpty()) {
+        if (show && _uiState.value.totalItems == 0) {
             _uiState.update { it.copy(showEmptyProductsAlert = true) }
             return
         }
@@ -186,20 +223,30 @@ class AddProductViewModel(
 
     fun onCompletePurchase(paidAmount: Double) {
         val currentState = _uiState.value
-        if (currentState.products.isEmpty()) return
+        val checkedProducts = currentState.products.filter { it.isChecked }
+        if (checkedProducts.isEmpty()) return
 
         val buyId = currentState.draftId.ifBlank { "${getCurrentEpochMillis()}" }
         val buy = Buy(
             id = buyId,
             marketName = currentState.marketName,
             dateEpochMillis = getCurrentEpochMillis(),
-            products = currentState.products,
+            products = checkedProducts,
             paidAmount = paidAmount,
-            isCompleted = true
+            isCompleted = true,
+            sourceTemplateId = currentState.sourceTemplateId
         )
 
         viewModelScope.launch {
             saveBuyUseCase(buy)
+            val templateId = currentState.sourceTemplateId
+            if (currentState.updateSourceTemplate && templateId != null) {
+                syncTemplateFromPurchaseUseCase(
+                    templateId = templateId,
+                    marketName = currentState.marketName,
+                    allCartProducts = currentState.products
+                )
+            }
             _uiState.update {
                 it.copy(
                     showPayDifferenceSheet = false,

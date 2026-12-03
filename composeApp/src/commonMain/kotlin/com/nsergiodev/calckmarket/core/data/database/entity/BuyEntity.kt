@@ -9,5 +9,6 @@ data class BuyEntity(
     val marketName: String,
     val dateEpochMillis: Long,
     val paidAmount: Double,
-    val isCompleted: Boolean = true
+    val isCompleted: Boolean = true,
+    val sourceTemplateId: String? = null
 )

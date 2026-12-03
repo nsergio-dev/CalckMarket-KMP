@@ -7,6 +7,7 @@ import com.nsergiodev.calckmarket.features.home.domain.usecase.DeleteBuyUseCase
 import com.nsergiodev.calckmarket.features.home.domain.usecase.DiscardInProgressBuyUseCase
 import com.nsergiodev.calckmarket.features.home.domain.usecase.GetBuysUseCase
 import com.nsergiodev.calckmarket.features.home.domain.usecase.GetInProgressBuyUseCase
+import com.nsergiodev.calckmarket.features.templates.domain.usecase.SaveBuyAsTemplateUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,7 +20,8 @@ class HomeViewModel(
     private val getBuysUseCase: GetBuysUseCase,
     private val getInProgressBuyUseCase: GetInProgressBuyUseCase,
     private val discardInProgressBuyUseCase: DiscardInProgressBuyUseCase,
-    private val deleteBuyUseCase: DeleteBuyUseCase
+    private val deleteBuyUseCase: DeleteBuyUseCase,
+    private val saveBuyAsTemplateUseCase: SaveBuyAsTemplateUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
@@ -113,6 +115,36 @@ class HomeViewModel(
 
     fun onDismissDeleteBuyDialog() {
         _uiState.update { it.copy(buyToDelete = null) }
+    }
+
+    fun onRequestSaveAsTemplate(buy: Buy) {
+        _uiState.update { it.copy(buyToSaveAsTemplate = buy) }
+    }
+
+    fun onConfirmSaveAsTemplate(name: String, tag: String, description: String) {
+        val buy = _uiState.value.buyToSaveAsTemplate ?: return
+        viewModelScope.launch {
+            saveBuyAsTemplateUseCase(
+                buy = buy,
+                name = name,
+                tag = tag,
+                description = description
+            )
+            _uiState.update {
+                it.copy(
+                    buyToSaveAsTemplate = null,
+                    showTemplateSavedMessage = true
+                )
+            }
+        }
+    }
+
+    fun onDismissSaveAsTemplateDialog() {
+        _uiState.update { it.copy(buyToSaveAsTemplate = null) }
+    }
+
+    fun onDismissTemplateSavedMessage() {
+        _uiState.update { it.copy(showTemplateSavedMessage = false) }
     }
 
     fun onSelectBuy(buy: Buy?) {

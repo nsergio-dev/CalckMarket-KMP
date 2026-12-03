@@ -117,6 +117,9 @@ enum class ScreenTransition {
 
 fun NavDestination.screenTransition(): ScreenTransition = when {
     hasRoute<Screens.AddProductScreen>() -> ScreenTransition.VERTICAL_MODAL
+    hasRoute<Screens.TemplateEditor>() -> ScreenTransition.VERTICAL_MODAL
     hasRoute<Screens.PurchaseDetail>() -> ScreenTransition.HORIZONTAL
+    hasRoute<Screens.Home>() -> ScreenTransition.FADE
+    hasRoute<Screens.Templates>() -> ScreenTransition.FADE
     else -> ScreenTransition.HORIZONTAL
 }

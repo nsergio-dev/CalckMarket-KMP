@@ -12,4 +12,8 @@ val coreModule = module {
     single {
         get<CalkMarketDatabase>().buyDao()
     }
+
+    single {
+        get<CalkMarketDatabase>().templateDao()
+    }
 }
